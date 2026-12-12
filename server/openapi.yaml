@@ -1,0 +1,724 @@
+openapi: 3.0.3
+info:
+  title: Коротко API
+  version: 1.0.0
+  description: Блог, публикации, реакции, комментарии и управление пользователями.
+servers:
+- url: /api
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Credentials:
+      type: object
+      required:
+      - email
+      - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+    Post:
+      type: object
+      required:
+      - title
+      - excerpt
+      - content
+      - date
+      - status
+      - visibility
+      - tags
+      properties:
+        title:
+          type: string
+          maxLength: 100
+        excerpt:
+          type: string
+          minLength: 20
+          maxLength: 500
+        content:
+          type: string
+          minLength: 20
+          maxLength: 30000
+        date:
+          type: string
+          format: date
+        status:
+          type: string
+          enum:
+          - draft
+          - published
+          - scheduled
+        visibility:
+          type: string
+          enum:
+          - public
+          - private
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
+        tags:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            maxLength: 30
+    Comment:
+      type: object
+      required:
+      - content
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    Tag:
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 30
+    Profile:
+      type: object
+      required:
+      - name
+      - bio
+      properties:
+        name:
+          type: string
+          maxLength: 60
+        bio:
+          type: string
+          maxLength: 500
+    UserUpdate:
+      type: object
+      properties:
+        role:
+          type: string
+          enum:
+          - user
+          - admin
+        blocked:
+          type: boolean
+    Reaction:
+      type: object
+      required:
+      - value
+      properties:
+        value:
+          type: integer
+          enum:
+          - 1
+          - -1
+paths:
+  /auth/register:
+    post:
+      summary: Регистрация
+      responses:
+        '201':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+  /auth/login:
+    post:
+      summary: Вход
+      responses:
+        '200':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+  /auth/refresh:
+    post:
+      summary: Обновить токены
+      responses:
+        '200':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+  /auth/logout:
+    post:
+      summary: Выйти
+      responses:
+        '204':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+  /posts:
+    get:
+      summary: Список публикаций
+      responses:
+        '200':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+      - name: page
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: string
+      - name: tag
+        in: query
+        schema:
+          type: string
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: mine
+        in: query
+        schema:
+          type: string
+    post:
+      summary: Создать пост
+      responses:
+        '201':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Post'
+      security:
+      - bearerAuth: []
+  /posts/{id}:
+    get:
+      summary: Прочитать пост
+      responses:
+        '200':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    patch:
+      summary: Изменить пост
+      responses:
+        '200':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Post'
+      security:
+      - bearerAuth: []
+    delete:
+      summary: Удалить пост
+      responses:
+        '204':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearerAuth: []
+  /posts/{id}/recommendations:
+    get:
+      summary: Рекомендации
+      responses:
+        '200':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /tags:
+    get:
+      summary: Теги
+      responses:
+        '200':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+    post:
+      summary: Создать тег
+      responses:
+        '201':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Tag'
+      security:
+      - bearerAuth: []
+  /tags/{id}:
+    patch:
+      summary: Изменить тег
+      responses:
+        '200':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Tag'
+      security:
+      - bearerAuth: []
+    delete:
+      summary: Удалить тег
+      responses:
+        '204':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearerAuth: []
+  /posts/{id}/comments:
+    get:
+      summary: Комментарии
+      responses:
+        '200':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      summary: Добавить комментарий
+      responses:
+        '201':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Comment'
+      security:
+      - bearerAuth: []
+  /comments/{id}:
+    patch:
+      summary: Изменить комментарий
+      responses:
+        '200':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Comment'
+      security:
+      - bearerAuth: []
+    delete:
+      summary: Удалить комментарий
+      responses:
+        '204':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearerAuth: []
+  /posts/{id}/likes:
+    put:
+      summary: Поставить реакцию
+      responses:
+        '200':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reaction'
+      security:
+      - bearerAuth: []
+    delete:
+      summary: Убрать реакцию
+      responses:
+        '204':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearerAuth: []
+  /profile:
+    get:
+      summary: Профиль
+      responses:
+        '200':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      security:
+      - bearerAuth: []
+    patch:
+      summary: Изменить профиль
+      responses:
+        '200':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Profile'
+      security:
+      - bearerAuth: []
+  /admin/users:
+    get:
+      summary: Пользователи
+      responses:
+        '200':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+      - name: page
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+  /admin/users/{id}:
+    patch:
+      summary: Роль и блокировка
+      responses:
+        '200':
+          description: Успех
+        '400':
+          description: Некорректные данные
+        '401':
+          description: Требуется вход
+        '403':
+          description: Нет прав
+        '404':
+          description: Не найдено
+        '409':
+          description: Конфликт данных
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      security:
+      - bearerAuth: []

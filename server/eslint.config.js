@@ -1,0 +1,1 @@
+export default [{files:["**/*.js"],ignores:["node_modules/**"],languageOptions:{ecmaVersion:"latest",sourceType:"module",globals:{process:"readonly",console:"readonly",URL:"readonly",fetch:"readonly",setInterval:"readonly",clearInterval:"readonly",setTimeout:"readonly"}},rules:{"no-undef":"error"}}];

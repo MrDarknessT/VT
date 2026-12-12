@@ -1,0 +1,31 @@
+name: checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/setup.mjs
+      - run: npm ci
+        working-directory: server
+      - run: npm run db:migrate && npm run lint && npm test
+        working-directory: server
+      - run: npm ci
+        working-directory: client
+      - run: npm run lint && npm test && npm run build
+        working-directory: client
+      - run: docker compose build
+      - run: docker compose up -d --wait server client
+      - run: npx playwright install --with-deps chromium
+        working-directory: client
+      - run: npx playwright test
+        working-directory: client
+        env:
+          BASE_URL: http://localhost:8080
+      - if: always()
+        run: docker compose logs && docker compose down

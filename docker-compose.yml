@@ -1,0 +1,37 @@
+services:
+  server:
+    build: ./server
+    image: shortko-server:local
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: file:/data/blog.db
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:8080}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Run node scripts/setup.mjs}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Run node scripts/setup.mjs}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Run node scripts/setup.mjs}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?Run node scripts/setup.mjs}
+      COOKIE_SECURE: "false"
+    volumes:
+      - blog-data:/data
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://localhost:5174/health/ready').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  client:
+    build: ./client
+    image: shortko-client:local
+    ports: ["8080:8080"]
+    depends_on:
+      server:
+        condition: service_healthy
+    restart: unless-stopped
+  prometheus:
+    image: prom/prometheus:v3.10.0
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports: ["127.0.0.1:9090:9090"]
+    depends_on: [server]
+volumes:
+  blog-data:

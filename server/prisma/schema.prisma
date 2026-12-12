@@ -1,0 +1,84 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "sqlite"
+ url = env("DATABASE_URL")
+}
+model User {
+ id Int @id @default(autoincrement())
+ email String @unique
+ passwordHash String @map("password_hash")
+ name String @default("")
+ bio String @default("")
+ role String @default("user")
+ blocked Boolean @default(false)
+ posts Post[]
+ comments Comment[]
+ likes Like[]
+ refreshSessions RefreshSession[]
+ @@map("users")
+}
+model RefreshSession {
+ id String @id
+ tokenHash String @map("token_hash")
+ expiresAt DateTime @map("expires_at")
+ userId Int @map("user_id")
+ user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+ @@index([userId])
+ @@map("refresh_sessions")
+}
+model Post {
+ id Int @id @default(autoincrement())
+ ownerId Int @map("owner_id")
+ title String
+ excerpt String
+ content String @default("")
+ date String
+ status String
+ visibility String @default("public")
+ scheduledAt DateTime?
+ tagsJson String @map("tags_json")
+ owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+ tags PostTag[]
+ comments Comment[]
+ likes Like[]
+ @@index([ownerId, date, id])
+ @@index([status,visibility,date])
+ @@map("posts")
+}
+model Tag {
+ id Int @id @default(autoincrement())
+ name String @unique
+ posts PostTag[]
+ @@map("tags")
+}
+model PostTag {
+ postId Int
+ tagId Int
+ post Post @relation(fields:[postId],references:[id],onDelete:Cascade)
+ tag Tag @relation(fields:[tagId],references:[id],onDelete:Cascade)
+ @@id([postId,tagId])
+ @@map("post_tags")
+}
+model Comment {
+ id Int @id @default(autoincrement())
+ content String
+ createdAt DateTime @default(now())
+ postId Int
+ userId Int
+ post Post @relation(fields:[postId],references:[id],onDelete:Cascade)
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ @@index([postId,createdAt])
+ @@map("comments")
+}
+model Like {
+ id Int @id @default(autoincrement())
+ value Int
+ postId Int
+ userId Int
+ post Post @relation(fields:[postId],references:[id],onDelete:Cascade)
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ @@unique([postId,userId])
+ @@map("likes")
+}

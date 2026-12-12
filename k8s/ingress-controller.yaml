@@ -1,0 +1,116 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: shortko-ingress
+  namespace: shortko
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: shortko-ingress
+  namespace: shortko
+rules:
+- apiGroups:
+  - ''
+  resources:
+  - services
+  - secrets
+  - endpoints
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - discovery.k8s.io
+  resources:
+  - endpointslices
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - networking.k8s.io
+  resources:
+  - ingresses
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - networking.k8s.io
+  resources:
+  - ingresses/status
+  verbs:
+  - update
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: shortko-ingress
+  namespace: shortko
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: shortko-ingress
+subjects:
+- kind: ServiceAccount
+  name: shortko-ingress
+  namespace: shortko
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ingress
+  namespace: shortko
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: shortko-ingress
+  template:
+    metadata:
+      labels:
+        app: shortko-ingress
+    spec:
+      serviceAccountName: shortko-ingress
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+      containers:
+      - name: traefik
+        image: traefik:v3.6
+        args:
+        - --entrypoints.web.address=:8080
+        - --providers.kubernetesingress=true
+        - --providers.kubernetesingress.namespaces=shortko
+        - --providers.kubernetesingress.ingressclass=shortko
+        - --providers.kubernetesingress.disableclusterscoperesources=true
+        - --log.format=json
+        - --accesslog=true
+        - --accesslog.format=json
+        ports:
+        - containerPort: 8080
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ingress
+  namespace: shortko
+spec:
+  selector:
+    app: shortko-ingress
+  ports:
+  - port: 8080
+    targetPort: 8080

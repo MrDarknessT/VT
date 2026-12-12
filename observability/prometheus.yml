@@ -1,0 +1,6 @@
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: shortko
+    static_configs:
+      - targets: [server:5174]

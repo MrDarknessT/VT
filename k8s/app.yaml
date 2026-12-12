@@ -1,0 +1,174 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shortko
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shortko-config
+  namespace: shortko
+data:
+  CLIENT_ORIGIN: http://shortko.local
+  DATABASE_URL: file:/data/blog.db
+  NODE_ENV: production
+  PORT: '5174'
+  COOKIE_SECURE: 'false'
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: shortko-data
+  namespace: shortko
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: server
+  namespace: shortko
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: server
+  template:
+    metadata:
+      labels:
+        app: server
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+      - name: server
+        image: shortko-server:local
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 5174
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 1000m
+            memory: 512Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        envFrom:
+        - configMapRef:
+            name: shortko-config
+        - secretRef:
+            name: shortko-secrets
+        readinessProbe:
+          httpGet:
+            path: /health/ready
+            port: 5174
+          initialDelaySeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /health/live
+            port: 5174
+          initialDelaySeconds: 30
+        volumeMounts:
+        - name: data
+          mountPath: /data
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: shortko-data
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: client
+  namespace: shortko
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: client
+  template:
+    metadata:
+      labels:
+        app: client
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        fsGroup: 101
+      containers:
+      - name: client
+        image: shortko-client:local
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 1000m
+            memory: 512Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: server
+  namespace: shortko
+spec:
+  selector:
+    app: server
+  ports:
+  - port: 5174
+    targetPort: 5174
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: client
+  namespace: shortko
+spec:
+  selector:
+    app: client
+  ports:
+  - port: 8080
+    targetPort: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shortko
+  namespace: shortko
+  annotations:
+    kubernetes.io/ingress.class: shortko
+spec:
+  rules:
+  - host: shortko.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: client
+            port:
+              number: 8080

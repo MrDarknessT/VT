@@ -1,0 +1,15 @@
+import { Router } from "express";
+import posts from "./posts.js";
+import tags from "./tags.js";
+import comments from "./comments.js";
+import likes from "./likes.js";
+import profile from "./profile.js";
+import admin from "./admin.js";
+const router = Router();
+router.use(posts);
+router.use(tags);
+router.use(comments);
+router.use(likes);
+router.use(profile);
+router.use(admin);
+export default router;
