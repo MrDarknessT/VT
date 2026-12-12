@@ -19,7 +19,7 @@ function parse(schema, body) {
   throw new HttpError(
     422,
     "VALIDATION_ERROR",
-    "РќРµРєРѕСЂСЂРµРєС‚РЅС‹Рµ РґР°РЅРЅС‹Рµ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ.",
+    "Некорректные данные пользователя.",
     result.error.issues.map((issue) => ({
       field: issue.path.join("."),
       message: issue.message,
@@ -61,7 +61,7 @@ export async function signup(req, res) {
       throw new HttpError(
         409,
         "EMAIL_EXISTS",
-        "РџРѕР»СЊР·РѕРІР°С‚РµР»СЊ СЃ С‚Р°РєРёРј email СѓР¶Рµ СЃСѓС‰РµСЃС‚РІСѓРµС‚.",
+        "Пользователь с таким email уже существует.",
       );
     throw error;
   }
@@ -75,11 +75,7 @@ export async function login(req, res) {
     user.blocked ||
     !(await bcrypt.compare(password, user.passwordHash))
   )
-    throw new HttpError(
-      401,
-      "BAD_CREDENTIALS",
-      "РќРµРІРµСЂРЅС‹Р№ email РёР»Рё РїР°СЂРѕР»СЊ.",
-    );
+    throw new HttpError(401, "BAD_CREDENTIALS", "Неверный email или пароль.");
   res.json(await startSession(user, res));
 }
 
@@ -87,14 +83,10 @@ export async function refresh(req, res) {
   const token = req.cookies.refresh_token;
   let current;
   try {
-    if (!token) throw new Error("РќРµС‚ С‚РѕРєРµРЅР°");
+    if (!token) throw new Error("Нет токена");
     current = verifyRefresh(token);
   } catch {
-    throw new HttpError(
-      401,
-      "INVALID_REFRESH",
-      "РЎРµР°РЅСЃ РёСЃС‚С‘Рє. Р’РѕР№РґРёС‚Рµ СЃРЅРѕРІР°.",
-    );
+    throw new HttpError(401, "INVALID_REFRESH", "Сеанс истёк. Войдите снова.");
   }
   const next = refreshToken(current.userId);
   const updated = await db.refreshSession.updateMany({
@@ -107,11 +99,7 @@ export async function refresh(req, res) {
     data: { id: next.id, tokenHash: next.tokenHash, expiresAt: next.expiresAt },
   });
   if (updated.count !== 1)
-    throw new HttpError(
-      401,
-      "INVALID_REFRESH",
-      "РЎРµР°РЅСЃ РёСЃС‚С‘Рє. Р’РѕР№РґРёС‚Рµ СЃРЅРѕРІР°.",
-    );
+    throw new HttpError(401, "INVALID_REFRESH", "Сеанс истёк. Войдите снова.");
   const user = await db.user.findUnique({ where: { id: current.userId } });
   if (!user || user.blocked)
     throw new HttpError(401, "BLOCKED", "Аккаунт заблокирован.");

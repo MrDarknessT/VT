@@ -24,6 +24,8 @@ docker compose up -d --build --wait
 
 Остановка: docker compose down.
 
+После изменения ADMIN_PASSWORD или DEMO_PASSWORD в .env примените их к базе: docker compose exec server npm run db:reset-demo-passwords. Для локального запуска выполните npm run db:reset-demo-passwords в server.
+
 ## Запуск без Docker
 
 Из корня: node scripts/setup.mjs. Затем в двух терминалах:

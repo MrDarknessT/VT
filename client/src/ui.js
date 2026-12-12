@@ -25,14 +25,21 @@ export function bindForm(form, action) {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!form.reportValidity()) return;
+    const previousError = form.querySelector('[role="alert"]');
+    if (previousError) {
+      previousError.textContent = "";
+      previousError.hidden = true;
+    }
     const buttons = form.querySelectorAll('button[type="submit"]');
     buttons.forEach((b) => (b.disabled = true));
     try {
       await action(new FormData(form));
     } catch (error) {
       const box = form.querySelector('[role="alert"]');
-      if (box) box.textContent = error.message;
-      else notify(error.message);
+      if (box) {
+        box.textContent = error.message;
+        box.hidden = false;
+      } else notify(error.message);
     } finally {
       buttons.forEach((b) => (b.disabled = false));
     }

@@ -10,7 +10,8 @@
     "db:studio": "prisma studio",
     "lint": "eslint src scripts prisma test",
     "test": "node --test test/*.test.js",
-    "db:seed": "node prisma/seed.js"
+    "db:seed": "node prisma/seed.js",
+    "db:reset-demo-passwords": "node scripts/reset-demo-passwords.js"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

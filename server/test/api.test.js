@@ -265,3 +265,17 @@ test("роль администратора, блокировка, валида�
   );
   assert.equal((await request("/health/ready")).status, 200);
 });
+
+test("ошибки авторизации возвращаются читаемым русским текстом", async () => {
+  const result = await request("/api/auth/login", "POST", {
+    email: "missing@example.com",
+    password: "wrong-password",
+  });
+  assert.equal(result.status, 401);
+  assert.equal(result.body.message, "Неверный email или пароль.");
+  const invalid = await request("/api/auth/register", "POST", {});
+  assert.equal(invalid.body.message, "Некорректные данные пользователя.");
+  const unknown = await request("/api/unknown");
+  assert.equal(unknown.status, 404);
+  assert.equal(unknown.body.message, "Маршрут не найден.");
+});

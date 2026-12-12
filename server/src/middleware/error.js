@@ -1,7 +1,7 @@
 import { HttpError } from "../errors.js";
 
 export function notFound(req, res, next) {
-  next(new HttpError(404, "NOT_FOUND", "РњР°СЂС€СЂСѓС‚ РЅРµ РЅР°Р№РґРµРЅ."));
+  next(new HttpError(404, "NOT_FOUND", "Маршрут не найден."));
 }
 
 export function errorHandler(error, req, res, next) {
@@ -24,10 +24,10 @@ export function errorHandler(error, req, res, next) {
         ? error.code
         : "INTERNAL_ERROR",
     message: malformed
-      ? "РќРµРєРѕСЂСЂРµРєС‚РЅС‹Р№ JSON."
+      ? "Некорректный JSON."
       : error instanceof HttpError
         ? error.message
-        : "Р’РЅСѓС‚СЂРµРЅРЅСЏСЏ РѕС€РёР±РєР° СЃРµСЂРІРµСЂР°.",
+        : "Внутренняя ошибка сервера.",
   };
   if (error instanceof HttpError && error.details) body.details = error.details;
   if (status === 500) console.error(error);
