@@ -9,7 +9,7 @@ metadata:
   name: shortko-config
   namespace: shortko
 data:
-  CLIENT_ORIGIN: http://shortko.local
+  CLIENT_ORIGIN: http://localhost:8080
   DATABASE_URL: file:/data/blog.db
   NODE_ENV: production
   PORT: '5174'
