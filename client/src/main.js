@@ -9,7 +9,7 @@ import { profile } from "./views/profile.js";
 import { admin } from "./views/admin.js";
 import "./styles.css";
 document.querySelector("#root").innerHTML =
-  '<header><div class="header-inner"><a class="brand" href="/">коротко<span> /</span></a><nav id="navigation" aria-label="Главная навигация"></nav></div></header><main id="app"></main><footer>Коротко. Место для мыслей и разговоров.</footer><div id="toast" class="toast" role="status" hidden></div>';
+  '<header><div class="header-inner"><a class="brand" href="/">Лонгрид<span>?</span> Коротко<span>!</span></a><nav id="navigation" aria-label="Главная навигация"></nav></div></header><main id="app"></main><footer>Лонгрид? Коротко!</footer><div id="toast" class="toast" role="status" hidden></div>';
 const app = document.querySelector("#app");
 let generation = 0;
 function navigation() {
