@@ -2,8 +2,9 @@ FROM node:22-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package*.json ./
-COPY prisma ./prisma
+COPY prisma/schema.prisma ./prisma/schema.prisma
 RUN npm ci && npx prisma generate
+COPY prisma ./prisma
 COPY src ./src
 COPY scripts ./scripts
 COPY openapi.yaml ./
